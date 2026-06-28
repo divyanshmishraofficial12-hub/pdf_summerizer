@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PentestStudy — Book Summarizer & Q&A</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+  <!-- ========== TOP NAVBAR ========== -->
+  <nav class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <span class="brand-text">PentestStudy</span>
+    </div>
+    <div class="topbar-tabs">
+      <button class="tab-btn active" data-tab="upload"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
+      <button class="tab-btn" data-tab="summary"><i class="fa-solid fa-book-open-reader"></i> Study Guide</button>
+      <button class="tab-btn" data-tab="chat"><i class="fa-solid fa-robot"></i> Ask AI</button>
+    </div>
+    <button class="settings-toggle" id="settings-toggle" title="Settings">
+      <i class="fa-solid fa-gear"></i>
+    </button>
+  </nav>
+
+  <!-- ========== SETTINGS DRAWER (slide-in overlay) ========== -->
+  <div class="settings-overlay" id="settings-overlay"></div>
+  <aside class="settings-drawer" id="settings-drawer">
+    <div class="drawer-header">
+      <h2><i class="fa-solid fa-gear"></i> Settings</h2>
+      <button class="drawer-close" id="drawer-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="drawer-body">
+      <label class="field-label">Gemini API Key</label>
+      <div class="key-input-wrap">
+        <input type="password" id="api-key-input" placeholder="Paste your API key here…">
+        <button class="eye-btn" id="eye-btn"><i class="fa-solid fa-eye"></i></button>
+      </div>
+      <p class="hint">Free key → <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com</a></p>
+
+      <label class="field-label" style="margin-top:1.5rem;">Model</label>
+      <select id="model-select" class="select-input">
+        <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recommended)</option>
+        <option value="gemini-2.5-pro">Gemini 2.5 Pro (Deep reasoning)</option>
+        <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+      </select>
+
+      <div class="info-box">
+        <i class="fa-solid fa-lock"></i>
+        Your key stays in your browser only. Never stored on the server.
+      </div>
+
+      <button class="btn-save" id="btn-save-key"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+  </aside>
+
+  <!-- ========== MAIN CONTENT ========== -->
+  <main class="content">
+
+    <!-- TAB 1: UPLOAD -->
+    <section class="tab-panel active" id="panel-upload">
+      <div class="upload-zone" id="drop-zone">
+        <i class="fa-solid fa-cloud-arrow-up upload-big-icon"></i>
+        <h2>Drop your pentesting book here</h2>
+        <p>PDF or TXT — up to 100 MB</p>
+        <button class="btn-accent" id="btn-browse"><i class="fa-solid fa-folder-open"></i> Browse Files</button>
+        <input type="file" id="file-input" accept=".pdf,.txt" hidden>
+      </div>
+
+      <!-- Upload progress -->
+      <div class="progress-card hidden" id="progress-card">
+        <div class="progress-top">
+          <span id="progress-name">Uploading…</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+
+      <!-- Book list -->
+      <div class="book-list" id="book-list">
+        <!-- populated dynamically -->
+      </div>
+    </section>
+
+    <!-- TAB 2: STUDY GUIDE -->
+    <section class="tab-panel" id="panel-summary">
+      <!-- book picker -->
+      <div class="picker-bar">
+        <label><i class="fa-solid fa-book"></i> Choose book:</label>
+        <select id="summary-book-select" class="select-input">
+          <option value="">— select a book —</option>
+        </select>
+        <button class="btn-accent" id="btn-generate" disabled><i class="fa-solid fa-wand-magic-sparkles"></i> Generate</button>
+      </div>
+
+      <!-- empty / loading / content states -->
+      <div class="state-message" id="summary-empty">
+        <i class="fa-solid fa-book-open-reader big-icon"></i>
+        <h3>Select a book above to get started</h3>
+        <p>We'll extract key concepts, terminal commands, workflows, and build a practice quiz for you.</p>
+      </div>
+
+      <div class="state-message hidden" id="summary-loading">
+        <div class="spinner"></div>
+        <h3>Generating your study guide…</h3>
+        <p>Reading the full book, extracting commands, building quiz — this may take a minute.</p>
+      </div>
+
+      <div class="summary-scroll hidden" id="summary-content">
+        <!-- rendered sections go here -->
+      </div>
+    </section>
+
+    <!-- TAB 3: ASK AI -->
+    <section class="tab-panel" id="panel-chat">
+      <div class="picker-bar">
+        <label><i class="fa-solid fa-book"></i> Chat with:</label>
+        <select id="chat-book-select" class="select-input">
+          <option value="">— select a book —</option>
+        </select>
+        <button class="btn-ghost" id="btn-clear-chat" disabled><i class="fa-solid fa-eraser"></i> Clear</button>
+      </div>
+
+      <div class="chat-window" id="chat-window">
+        <div class="chat-welcome" id="chat-welcome">
+          <i class="fa-solid fa-robot big-icon"></i>
+          <h3>Your AI Book Tutor</h3>
+          <p>Select a book above, then ask anything — commands, concepts, step-by-step walkthroughs.</p>
+        </div>
+      </div>
+
+      <div class="chat-bar">
+        <div class="suggestion-chips" id="suggestion-chips"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="Ask a question about the book…" disabled>
+          <button class="btn-send" id="btn-send" disabled><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+Active Directory Penetration Testing Guide
+Chapter 1: Reconnaissance and Scanning
+
+Active Directory is the core authentication system for Windows domains. As a penetration tester, enumerating AD is critical.
+To identify Active Directory domain controllers, we use the following terminal commands:
+- DNS Query: nslookup -type=srv _ldap._tcp.dc._msdcs.domain.local
+- Port Scanning: nmap -p 88,389,445,3268 -sS -A -T4 10.10.10.0/24
+
+Chapter 2: Initial Access and Exploitation
+Once we identify the Domain Controller, we can perform LDAP enumeration using:
+- LDAP Search: ldapsearch -x -H ldap://10.10.10.10 -b "DC=domain,DC=local"
+
+If anonymous bind is enabled, we extract users and policies.
+We can also check for AS-REP Roasting using:
+- GetNPUsers: GetNPUsers.py domain.local/ -usersfile users.txt -format hashcat -outputfile asrep.txt
+
+Practice Question:
+Which of the following ports is associated with LDAP services?
+A. Port 88
+B. Port 389
+C. Port 445
+D. Port 3268
+Answer: B. Port 389 is the default port for LDAP directory queries.
